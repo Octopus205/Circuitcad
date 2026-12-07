@@ -99,8 +99,15 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
+          APK_DIR="android/app/build/outputs/apk/debug"
+          APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::No APK found in $APK_DIR"
+            echo "Available APK/build output files:"
+            find android -type f \( -name '*.apk' -o -name 'output-metadata.json' \) -print | head -100
+            exit 1
+          fi
+          echo "Found APK: $APK"
           TAG="android-pre-v0.3.0-${RUN_NUMBER}"
           gh release create "$TAG" "$APK" \
             --repo "$GITHUB_REPOSITORY" \
